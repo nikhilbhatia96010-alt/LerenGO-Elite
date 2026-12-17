@@ -1,4 +1,4 @@
-import {get,put,BlobPreconditionFailedError} from '@vercel/blob'
+import {get,put,head,BlobNotFoundError,BlobPreconditionFailedError} from '@vercel/blob'
 import {DatabaseSync} from 'node:sqlite'
 import {readFileSync,writeFileSync,unlinkSync} from 'node:fs'
 import {randomUUID,scryptSync} from 'node:crypto'
@@ -43,12 +43,19 @@ export default async function handler(req,res){
  }
  try{
   for(let attempt=0;attempt<4;attempt++){
+   // Read the storage API's version before fetching bytes. HTTP response
+   // ETags may be transformed by the delivery layer.
+   let version
+   if(req.method==='POST'){
+    try{version=(await head(key)).etag}
+    catch(e){if(!(e instanceof BlobNotFoundError))throw e}
+   }
    const current=await get(key,{access,useCache:false})
    const file=join(tmpdir(),randomUUID()+'.sqlite')
    let db
    try{
     if(current){
-     if(current.statusCode!==200||!current.blob.etag)throw Error('Invalid snapshot')
+     if(current.statusCode!==200)throw Error('Invalid snapshot')
      const bytes=Buffer.from(await new Response(current.stream).arrayBuffer())
      if(!bytes.length)throw Error('Empty snapshot')
      writeFileSync(file,bytes,{mode:0o600,flag:'wx'})
@@ -67,7 +74,8 @@ export default async function handler(req,res){
     const changed=status<500&&dirty()
     db.close();db=null
     if(changed){
-     const options=current?{allowOverwrite:true,ifMatch:current.blob.etag}:{allowOverwrite:false}
+     if(current&&!version)continue
+     const options=current?{allowOverwrite:true,ifMatch:version}:{allowOverwrite:false}
      try{
       await put(key,readFileSync(file),{access,addRandomSuffix:false,...options})
      }catch(e){
