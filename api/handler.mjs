@@ -12,7 +12,7 @@ const salt=randomUUID()
 const owner=secret?.length>=16?{salt,digest:scryptSync(secret,salt,32)}:null
 const key='data/elite-v1.sqlite'
 const access='private'
-const configured=owner&&env.BLOB_READ_WRITE_TOKEN
+const configured=owner&&(env.BLOB_STORE_ID||env.BLOB_READ_WRITE_TOKEN)
 // Vercel serves the public assets from dist. HTML and discovery files need no database reads.
 const pages=application(new DatabaseSync(':memory:'),true,owner,'no-writes')
 function error(res,status,message){
@@ -22,10 +22,12 @@ function error(res,status,message){
 
 export default async function handler(req,res){
  const host=req.headers.host
+ if(!host||!/^[a-z0-9.-]+(:[0-9]+)?$/i.test(host))return error(res,400,'Invalid host')
  const origin='https://'+host
  const path=new URL(req.url,origin).pathname
  if(!path.startsWith('/api/'))return pages.handle(req,res,origin)
  if(!configured){
+  if(env.VERCEL_ENV==='production')return error(res,503,'Production storage is not configured.')
   if(req.method==='GET'&&path==='/api/site')return pages.handle(req,res,origin)
   return error(res,503,'Account and submission services require production storage.')
  }
