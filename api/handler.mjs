@@ -2,6 +2,7 @@ import {get,put,head,BlobNotFoundError,BlobPreconditionFailedError} from '@verce
 import {DatabaseSync} from 'node:sqlite'
 import {readFileSync,writeFileSync,unlinkSync} from 'node:fs'
 import {randomUUID,scryptSync} from 'node:crypto'
+import {setTimeout as delay} from 'node:timers/promises'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import {application} from '../application.mjs'
@@ -42,7 +43,10 @@ export default async function handler(req,res){
   }
  }
  try{
-  for(let attempt=0;attempt<4;attempt++){
+  for(let attempt=0;attempt<5;attempt++){
+   // Immediate writes can still see the previous version. Re-read on each
+   // conflict, allowing time for metadata to settle without a busy loop.
+   if(attempt)await delay(300*2**(attempt-1)+Math.random()*160)
    // Read the storage API's version before fetching bytes. HTTP response
    // ETags may be transformed by the delivery layer.
    let version
