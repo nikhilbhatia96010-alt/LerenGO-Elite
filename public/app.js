@@ -27,7 +27,7 @@ const hero=`<section class="hero"><div class="mountains"></div><div class="snow"
 <div class="controls"><button id="sound" aria-pressed="false"><i class="waves">▏▎▍▎▏</i><span>Sound off</span></button>
 <a href="#explore">Scroll to explore <b>↓</b></a><button id="replay"><strong>↻</strong> Replay intro</button></div>
 <button hidden id="skip">Skip intro →</button></section>`
-if(!route){main.innerHTML='<div class="launch">'+hero+'</div>';import('./intro.js?v=17')}
+if(!route){main.innerHTML='<div class="launch">'+hero+'</div>';import('./intro.js?v=18')}
 const svg=path=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="${path}"/></svg>`
 const grid=a=>'<div class="grid">'+a.join('')+'</div>'
 const heading=(tag,title,sub='')=>`<small>${tag}</small><h1>${title}</h1>${sub?'<p>'+sub+'</p>':''}`

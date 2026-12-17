@@ -108,7 +108,9 @@ async function setup(){
  function complete(){done=true;finish();dust.visible=wire.visible=false;surface.uniforms.reveal.value=1}
  skip.onclick=complete
  if(stopped||begin-start>2800)complete()
- replay.onclick=()=>{done=false;begin=performance.now();root.classList.add('forming');skip.hidden=false;dust.visible=wire.visible=true}
+ replay.onclick=()=>{
+ window.scrollTo({top:0,behavior:'instant'})
+ done=false;begin=performance.now();root.classList.add('forming');skip.hidden=false;dust.visible=wire.visible=true}
  stage.classList.add('loaded')
  let last=0,spin=0,heading=0,xStart=null
  stage.onpointerdown=e=>{xStart=e.clientX;stage.setPointerCapture(e.pointerId)}
