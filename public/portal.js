@@ -1,6 +1,6 @@
-import {schemas,profileFields,reviews,syncDomains} from './schema.js?v=16'
+import {schemas,profileFields,reviews,syncDomains} from './schema.js?v=17'
 import {copy} from './copy.js'
-import {$,esc,api,fields,submit,bind,modal} from './ui.js?v=16'
+import {$,esc,api,fields,submit,bind,modal} from './ui.js?v=17'
 const admin=location.pathname==='/admin',main=$('main'),dialog=$('dialog')
 const endpoint=admin?'':'member/'
 document.body.classList.add('portal')
@@ -158,5 +158,6 @@ async function load(kind,msg=''){
  if(admin)adminView(model,kind||'Applications',msg)
  else memberView(model,msg)
 }
-await load()
+if(main.hasAttribute('data-anonymous'))login()
+else await load()
 

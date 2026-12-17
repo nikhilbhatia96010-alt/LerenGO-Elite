@@ -1,8 +1,18 @@
-import {validate} from './schema.js?v=16'
+import {validate} from './schema.js?v=17'
 export const $=s=>document.querySelector(s),esc=v=>String(v??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'","&#39;")
 export const options=(a,v)=>a.map(x=>`<option ${x===v?'selected':''}>${esc(x)}</option>`).join('')
 export async function api(path,body){
- const r=await fetch('/api/'+path,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{})
+ let r
+ // Read requests can be retried safely. Never replay a submission automatically.
+ if(body){
+  r=await fetch('/api/'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
+ }else{
+  try{r=await fetch('/api/'+path,{signal:AbortSignal.timeout(8000)})}
+  catch(error){if(!navigator.onLine)throw error}
+  if(!r||[502,503,504].includes(r.status)){
+   r=await fetch('/api/'+path,{signal:AbortSignal.timeout(12000)})
+  }
+ }
  const d=await r.json().catch(()=>{throw Error('Invalid server response. Please retry.')})
  if(!r.ok)throw Object.assign(Error(d.error||'Unable to complete request.'),{status:r.status})
  return d

@@ -76,7 +76,12 @@ async function handle(req,res,origin,rawBody){
  if(routes.includes(path)){
  if(['admin','member'].includes(path))res.setHeader('X-Robots-Tag','noindex, nofollow')
  const title=path?path[0].toUpperCase()+path.slice(1):'Represent. Compete. Excel.'
- return send(readFileSync('public/index.html','utf8').replaceAll('@title',title).replaceAll('@site',origin),200,mime.html)}
+ let html=readFileSync('public/index.html','utf8').replaceAll('@title',title).replaceAll('@site',origin)
+ // Only an initial rendering hint. All permissions are still checked on every API call.
+ if(['admin','member'].includes(path)&&!/(?:^|;\s*)elite_session=/.test(req.headers.cookie||'')){
+  html=html.replace('<main ','<main data-anonymous ')
+ }
+ return send(html,200,mime.html)}
  if(path==='index.html'){res.writeHead(302,{Location:'/'});return res.end()}
  if(!/^[a-zA-Z0-9.-]+$/.test(path)||!Object.hasOwn(mime,path.split('.').pop())||!existsSync('public/'+path))return fail('Not found',404)
  res.setHeader('Cache-Control',/\.(js|css)$/.test(path)?'no-cache':'public,max-age=3600')
@@ -219,6 +224,7 @@ async function handle(req,res,origin,rawBody){
  return send({employee:code,password:temp.password})
  }
  if(path==='api/account'){
+ const employee=body.employee?.trim().toUpperCase()||''
  const target=all('SELECT * FROM employees WHERE employee=?',employee)[0]
  if(!target||!['disable','enable','reset'].includes(action))return fail('Unknown account action.',400)
  revoke(employee)

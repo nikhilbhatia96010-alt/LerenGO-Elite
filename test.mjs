@@ -88,7 +88,7 @@ const memberCookie=cookie
 cookie=''
 await login('admin')
 assert.equal((await call('manage')).items.find(x=>x.id===employees[0].member).data.Name,'test')
-await call('account',{employee:first.employee,action:'disable'})
+await call('account',{employee:first.employee.toLowerCase(),action:'disable'})
 cookie=memberCookie
 await call('member/me',undefined,403)
 await call('member/login',{employee:first.employee,password},401)

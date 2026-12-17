@@ -1,6 +1,6 @@
 import {copy} from './copy.js'
-import {names,domains,modes,states,forms,syncDomains} from './schema.js?v=16'
-import {$,esc,options,api,fields,bind,submit,modal} from './ui.js?v=16'
+import {names,domains,modes,states,forms,syncDomains} from './schema.js?v=17'
+import {$,esc,options,api,fields,bind,submit,modal} from './ui.js?v=17'
 const route=location.pathname.slice(1),param=new URLSearchParams(location.search),main=$('main')
 $('#menu').onclick=()=>$('#menu').setAttribute('aria-expanded',$('nav').classList.toggle('open'))
 $('#close').onclick=()=>$('dialog').close()
@@ -27,14 +27,14 @@ const hero=`<section class="hero"><div class="mountains"></div><div class="snow"
 <div class="controls"><button id="sound" aria-pressed="false"><i class="waves">▏▎▍▎▏</i><span>Sound off</span></button>
 <a href="#explore">Scroll to explore <b>↓</b></a><button id="replay"><strong>↻</strong> Replay intro</button></div>
 <button hidden id="skip">Skip intro →</button></section>`
-if(!route){main.innerHTML='<div class="launch">'+hero+'</div>';import('./intro.js?v=16')}
+if(!route){main.innerHTML='<div class="launch">'+hero+'</div>';import('./intro.js?v=17')}
 const svg=path=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="${path}"/></svg>`
 const grid=a=>'<div class="grid">'+a.join('')+'</div>'
 const heading=(tag,title,sub='')=>`<small>${tag}</small><h1>${title}</h1>${sub?'<p>'+sub+'</p>':''}`
 const block=(title,body,url='')=>`<section class="block"><div class="row"><h2>${title}</h2>${url?'<a href="/'+url+'">View all ↗</a>':''}</div>${body}</section>`
 async function init(){
  if(route)main.innerHTML='<div class="page" role="status" id="loading">Loading…</div>'
- if(route==='admin'||route==='member'){await import('./portal.js?v=16');return}
+ if(route==='admin'||route==='member'){await import('./portal.js?v=17');return}
  const {items,preview}=await api('site'),get=k=>items.filter(x=>x.kind===k),settings=get('Settings')[0]?.data||{}
  $('#loading')?.remove()
  syncDomains(items)
@@ -71,7 +71,7 @@ const cta=block(text("Sections","Ready to represent LerenGO?"),`<div class="acti
  join:()=>heading('Membership',text("Headings","Membership / Join the team"),text("Introductions","Join the team"))+'<p>'+text("About","Reviewers check")+'</p>'+(settings['Applications open']?'<small>'+esc(settings['Apply by'])+'</small>'+form('Applications'):'<p>Applications are currently closed.</p>'+link('/contact','Enquire')),
  '':()=>`<small>About the initiative</small><h2>${text("Sections","About headline")}</h2><p>${about}</p>${link('/about','About ELITE','glass')}`+block(text("Sections","Our domains"),domainCards,'domains')+steps+block(text("Sections","Featured opportunities"),list(get('Opportunities').filter(x=>x.data.Featured),event,'No featured calls right now.'),'opportunities')+block(text("Sections","Team highlights"),records('Achievements'),'achievements')+block(text("Sections","Meet the team"),list(get('Members').slice(0,4),profile,'Approved profiles coming soon.'),'team')+block(text("Sections","Latest updates"),records('News'),'news')+cta}
  main.insertAdjacentHTML('beforeend','<div class="page" id="explore">'+pages[route]()+'</div>')
- const {mount,upgrade,clearGalleries}=await import('./experience.js?v=16')
+ const {mount,upgrade,clearGalleries}=await import('./experience.js?v=17')
  mount(route)
  if($('#results')){
  const update=()=>{$('#results').innerHTML=list(get(route==='team'?'Members':'Opportunities').filter(({data:d})=>Object.values(d).join(' ').toLowerCase().includes($('#search').value.trim().toLowerCase())&&[...document.querySelectorAll('.filters select')].every(s=>!s.value||s.value===d[s.id])&&(!$('#until')?.value||d.Deadline<=$('#until').value)),route==='team'?profile:event,'No matches. Try resetting the filters.')
