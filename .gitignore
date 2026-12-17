@@ -1,0 +1,9 @@
+node_modules/
+private/
+.env*
+.vercel/
+*.sqlite*
+*.zip
+*.log
+test-data/
+

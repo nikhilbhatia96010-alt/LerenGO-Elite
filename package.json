@@ -1,0 +1,1 @@
+{"name":"lerengo-elite","private":true,"type":"module","scripts":{"start":"node server.mjs","test":"node test.mjs && node qa/production.mjs","lint":"node qa/node_modules/eslint/bin/eslint.js -c qa/eslint.config.mjs server.mjs seed.mjs test.mjs public qa","test:browser":"node qa/browser.mjs","backup":"node server.mjs backup"},"engines":{"node":">=24"}}
