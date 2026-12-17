@@ -34,7 +34,7 @@ const heading=(tag,title,sub='')=>`<small>${tag}</small><h1>${title}</h1>${sub?'
 const block=(title,body,url='')=>`<section class="block"><div class="row"><h2>${title}</h2>${url?'<a href="/'+url+'">View all ↗</a>':''}</div>${body}</section>`
 async function init(){
  if(route)main.innerHTML='<div class="page" role="status" id="loading">Loading…</div>'
- if(route==='admin'||route==='member'){await import('./portal.js?v=17');return}
+ if(route==='admin'||route==='member'){await import('./portal.js?v=19');return}
  const {items,preview}=await api('site'),get=k=>items.filter(x=>x.kind===k),settings=get('Settings')[0]?.data||{}
  $('#loading')?.remove()
  syncDomains(items)

@@ -26,10 +26,11 @@ function login(){
  request++
  clearTimeout(expiry)
  dialog.close()
- main.innerHTML=`<div class="gate"><form><i class="insignia"></i><small>LerenGO ELITE</small><h1>${admin?'Admin':'Member'} login</h1>
- ${admin?'<input hidden name="user" autocomplete="username" value="admin"><p>Manage the website, applications and employee access.</p>':'<p>Use the Employee ID issued by your admin.</p><label>Employee ID<input name="employee" required autocomplete="username" placeholder="LE-XXXXXXXX"></label>'}
- ${pass('Password','password')}${submit('Sign in')}
+ main.innerHTML=`<div class="gate"><form><i class="insignia"></i><small>LerenGO ELITE · ${['localhost','127.0.0.1'].includes(location.hostname)?'Local preview':'Online'}</small><h1>${admin?'Admin':'Member'} login</h1>
+ ${admin?'<p>Use the admin password for this site. Local and live passwords are separate.</p><label>Admin ID<input readonly name="user" autocomplete="username" value="admin"></label>':'<p>Use the Employee ID issued by your admin. A team card alone does not create a login.</p><label>Employee ID<input name="employee" required autocomplete="username" placeholder="LE-XXXXXXXX"></label>'}
+ ${pass('Password','password')}<label class="check"><input type="checkbox" id="reveal"> Show password</label>${submit('Sign in')}
  <a href="${admin?'/member':'/admin'}">${admin?'Member':'Admin'} login ↗</a></form></div>`
+ $('#reveal').onchange=()=>{$('.gate [name=password]').type=$('#reveal').checked?'text':'password'}
  bind($('main form'),admin?{user:1,password:1}:{employee:1,password:1},async data=>{
  await api(endpoint+'login',data);switcher?.postMessage('changed');await load()
  window.scrollTo({top:0,behavior:'instant'})
@@ -61,9 +62,29 @@ function credentials(result,kind){
  <p>Share these details privately with the intended member. The temporary password expires in 24 hours and must be changed at first login.</p>
  <label>Employee ID<input readonly value="${esc(result.employee)}"></label>
  <label>Temporary password<input readonly autocomplete="off" value="${esc(result.password)}"></label>
- <p>Login at <a href="/member" target="_blank">${esc(location.origin)}/member</a></p><button class="btn" id="done">Done</button>`)
+ <p>Login at <a href="/member" target="_blank">${esc(location.origin)}/member</a></p>
+ <div class="actions"><button class="btn" id="copyAccess">Copy login details</button><button class="btn glass" id="done">Done</button></div><output role="status" id="copyStatus"></output>`)
+ $('#copyAccess').onclick=async()=>{
+  const status=$('#copyStatus')
+  try{
+   await navigator.clipboard.writeText(['LerenGO ELITE',location.origin+'/member','Employee ID: '+result.employee,'Temporary password: '+result.password,'Sign in within 24 hours and set your own password (12+ characters).'].join('\n'))
+   status.textContent='Copied. Share only with this member.'
+  }catch{status.textContent='Clipboard unavailable. Select and copy the two fields above.'}
+ }
  $('#done').onclick=()=>dialog.close()
  load(kind,'Employee access updated.')
+}
+function createLogin(){
+ const schema={Name:1,Role:1,Domain:schemas.Members.Domain}
+ modal(`<small>Employee access</small><h2>Create member login</h2>
+ <p>This creates a private profile. The member can edit their own profile after setting a password. For an existing profile or application, use Issue ID on that record instead.</p>
+ <form>${fields(schema,{Role:'Member'})}
+ <label>Employee ID (optional)<input name="employee" maxlength="32" autocomplete="off" placeholder="Generate automatically"></label>
+ ${submit('Generate login')}</form>`)
+ bind($('dialog form'),{...schema,employee:0},async ({employee,...data})=>{
+  const result=await api('issue',{kind:'New member',employee,data})
+  credentials(result,'Employees')
+ })
 }
 function issue(row,kind){
  modal(`<small>Employee access</small><h2>${esc(title(row.data))}</h2><p>${kind==='Members'?'Link this profile to a login.':'This will mark the submission Selected and create a private member profile. Review the role and domain under Members.'}</p>
@@ -85,13 +106,14 @@ function adminView(model,kind,msg){
  const label=x=>accounts?(x.enabled?x.expires?(x.expires>Date.now()?'Awaiting activation':'Password expired'):'Active':'Disabled'):mail?x.status:logs?x.role:pages?x.id?'Edited':'Default':x.data.Sample?(samplesShown&&x.visible?'Sample':'Sample · hidden'):x.visible?'Published':'Private'
  const info=x=>accounts?x.employee:pages?'Website copy':logs?date(x.time)+' · #'+x.record:mail?date(x.created)+' · '+x.data.Email:[x.data.Role,x.data.Domain,x.data.Status,x.data.Author].filter(Boolean).join(' · ')
  const nav=tabs.map(t=>`<button data-tab="${t}" class="${t===kind?'active':''}">${t}</button>`).join('')
- const buttons=`${canAdd?'<button class="btn" id="add">+ Add record</button>':''}${kind==='Applications'?'<button id="export" class="btn glass">Export JSON ↓</button>':''}`
+ const buttons=`${accounts?'<button class="btn" id="createLogin">+ Create member login</button>':''}${canAdd?'<button class="btn" id="add">+ Add record</button>':''}${kind==='Applications'?'<button id="export" class="btn glass">Export JSON ↓</button>':''}`
  layout('Admin dashboard',`<div class="stats">${['Applications','Enquiries','Employees','Members'].map(t=>`<button data-tab="${t}"><span>${t}</span><b>${t==='Employees'?employees.length:[...items,...inbox].filter(x=>x.kind===t).length}</b></button>`).join('')}</div>
  <div class="management"><aside class="sections">${nav}</aside><section><div class="row"><h2>${kind}</h2>${buttons}</div>
- <p>${mail?'Review the submission and save your notes. Issue an Employee ID when ready to grant access.':accounts?'Issue access from Applications, Enquiries or a real member profile. Reset passwords and suspend access here.':pages?'Edit the text displayed across the website.':kind==='Members'?'Review private profiles before publishing. Replace samples before issuing a login.':kind==='Settings'?'Applications open enables the Join form. Show sample cards displays visible examples on the public website. Sample events never accept registrations.':''}</p>
+ <p>${mail?'Review the submission and save your notes. Issue an Employee ID when ready to grant access.':accounts?'Create a login here, or select Issue ID on an application, enquiry or existing member. Use Manage to reset a password or suspend access.':pages?'Edit the text displayed across the website.':kind==='Members'?'Review private profiles before publishing. Replace samples before issuing a login.':kind==='Settings'?'Applications open enables the Join form. Show sample cards displays visible examples on the public website. Sample events never accept registrations.':''}</p>
  <input id="find" type="search" placeholder="Search ${kind.toLowerCase()}…" aria-label="Search records">
  <div id="records"></div></section></div>`,msg)
  document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>load(b.dataset.tab))
+ if($('#createLogin'))$('#createLogin').onclick=createLogin
  if($('#add'))$('#add').onclick=()=>edit({kind,data:{}})
  if($('#export'))$('#export').onclick=async()=>{
  try{
@@ -129,12 +151,24 @@ function adminView(model,kind,msg){
  }
  function edit(row){
  const {id,data}=row,hasVisibility=!pages&&!mail&&!['Domains','Settings','Participation'].includes(kind)
+ const reviewProfile=kind==='Members'&&id&&!data.Sample&&!row.visible
  const schema=mail?{Status:reviews,Notes:'notes'}:{...schemas[row.kind],...(hasVisibility?{Visible:'check'}:{})}
  modal('<small>'+esc(row.kind)+'</small><h2>'+esc(pages?name(row):mail?title(data):id?'Edit record':'New record')+'</h2>'+
  (mail?Object.entries(data).map(([k,v])=>'<div class="line"><b>'+esc(k)+'</b>'+esc(v)+'</div>').join(''):'')+
  '<form>'+fields(schema,mail?{Status:row.status,Notes:row.notes}:{'Show sample cards':samplesShown,...data,Visible:row.visible})+submit('Save')+
+ (reviewProfile?'<button type="button" class="btn glass" id="approveProfile">Approve &amp; publish</button>':'')+
  (id?'<button type="button" id="remove">'+(pages?'Restore default text':'Delete permanently')+'</button>':'')+'</form>')
  const refresh=()=>{dialog.close();load(kind,'Changes saved.')}
+ if($('#approveProfile'))$('#approveProfile').onclick=()=>{
+ const form=$('dialog form')
+ if(!form.elements.namedItem('Profile consent').checked||form.elements.namedItem('Sample').checked){
+  form.querySelector('output').textContent='Confirm member consent and clear Sample before publication.'
+  return
+ }
+ if(form.querySelector('[type=submit]').disabled||!form.reportValidity())return
+ form.elements.namedItem('Visible').checked=true
+ form.requestSubmit()
+ }
  if($('#remove'))$('#remove').onclick=async()=>{
  if(!confirm(pages?'Restore the original text?':kind==='Members'?'Delete the profile and its linked login permanently?':'Permanently delete this record?'))return
  try{await api('delete',{id,kind:mail?'inbox':row.kind});refresh()}catch(e){$('dialog output').textContent=e.message}

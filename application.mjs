@@ -199,26 +199,36 @@ async function handle(req,res,origin,rawBody){
  }
  if(!admin)return fail()
  if(path==='api/issue'){
- if(!['Members','Applications','Enquiries'].includes(kind))return fail('Choose a valid source.',400)
+ const direct=kind==='New member'
+ if(!direct&&!['Members','Applications','Enquiries'].includes(kind))return fail('Choose a valid source.',400)
  const code=employee.trim().toUpperCase()||'LE-'+randomBytes(4).toString('hex').toUpperCase()
  if(!/^[A-Z0-9][A-Z0-9_-]{2,31}$/.test(code)||code==='ADMIN')return fail('Use 3–32 letters, digits, hyphens or underscores.',400)
- if(!Number.isSafeInteger(id))return fail('Select a valid record.',400)
+ if(direct?id!==undefined:!Number.isSafeInteger(id))return fail('Select a valid record.',400)
  const fromMember=kind==='Members'
+ let info
+ if(direct){
+  const schema={Name:1,Role:1,Domain:names}
+  const details=clean(schema,data),err=validate(schema,details)
+  if(err)return fail(err,400)
+  if(all('SELECT 1 FROM employees WHERE employee=?',code).length)return fail('Employee ID is already in use.',409)
+  info={'Full name':details.Name,Role:details.Role,Domain:details.Domain}
+ }else{
  const source=fromMember?all("SELECT payload FROM content WHERE kind='Members' AND id=?",id)[0]:all('SELECT payload FROM inbox WHERE id=? AND kind=?',id,kind)[0]
  if(!source)return fail('Record unavailable.',404)
  if(all('SELECT 1 FROM employees WHERE employee=? OR '+(fromMember?'member':'source')+'=?',code,id).length)return fail('Employee ID or record is already linked.',409)
- const info=JSON.parse(source.payload)
+ info=JSON.parse(source.payload)
  if(fromMember&&info.Sample)return fail('Replace the sample profile and clear Sample before issuing access.',400)
+ }
  const temp=temporary()
  db.exec('BEGIN IMMEDIATE')
  try{
  let member=id
  if(!fromMember){
- const profile={Name:info['Full name'],Role:'Member',Domain:names.includes(info.Domain)?info.Domain:names[0],Bio:'', 'Photo URL':'','Portfolio URL':info['Portfolio URL']||'',Sample:false,'Profile consent':false}
+ const profile={Name:info['Full name'],Role:direct?info.Role:'Member',Domain:names.includes(info.Domain)?info.Domain:names[0],Bio:'', 'Photo URL':'','Portfolio URL':info['Portfolio URL']||'',Sample:false,'Profile consent':false}
  member=run("INSERT INTO content(kind,payload,visible) VALUES('Members',?,0)",JSON.stringify(profile)).lastInsertRowid
- run("UPDATE inbox SET status='Selected' WHERE id=?",id)
+ if(!direct)run("UPDATE inbox SET status='Selected' WHERE id=?",id)
  }
- run('INSERT INTO employees(employee,member,source,salt,digest,expires,created) VALUES(?,?,?,?,?,?,?)',code,member,fromMember?null:id,temp.salt,temp.digest,temp.expires,now())
+ run('INSERT INTO employees(employee,member,source,salt,digest,expires,created) VALUES(?,?,?,?,?,?,?)',code,member,fromMember||direct?null:id,temp.salt,temp.digest,temp.expires,now())
  audit('Employee ID issued',member);db.exec('COMMIT')
  }catch(e){db.exec('ROLLBACK');throw e}
  return send({employee:code,password:temp.password})
