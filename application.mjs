@@ -97,23 +97,31 @@ async function handle(req,res,origin,rawBody){
  cookie(value,3600)
  }
  const audit=(action,id=0)=>run('INSERT INTO audit VALUES(?,?,?,?)',now(),role||'guest',action,id)
+ const settings=()=>JSON.parse(all("SELECT payload FROM content WHERE kind='Settings' AND visible=1 LIMIT 1")[0]?.payload||'{}')
+ const showSamples=settings()['Show sample cards']??!prod
  const content=internal=>all(internal?'SELECT * FROM content ORDER BY id':`SELECT id,kind,visible,
  CASE WHEN kind='Members' AND json_extract(payload,'$."Photo URL"') LIKE 'data:%'
  THEN json_set(payload,'$."Photo URL"','/api/photo/'||id) ELSE payload END AS payload
  FROM content WHERE visible=1 AND kind!='Participation' ORDER BY id`).flatMap(({id,kind,payload,visible})=>{
  const data=JSON.parse(payload)
- if(!internal&&prod&&data.Sample)return []
+ if(!internal&&data.Sample){
+  if(!showSamples)return []
+  // A sample does not confer permission to expose contact details or a portrait.
+  if(prod&&kind==='Members'&&!data['Profile consent']){
+   for(const field of ['Photo URL','Portfolio URL','WhatsApp'])delete data[field]
+  }
+ }
  return [{id,kind,data,visible:!!visible}]
  })
  if(req.method==='GET'){
  if(/^api\/photo\/\d+$/.test(path)){
  const row=all("SELECT payload FROM content WHERE kind='Members' AND visible=1 AND id=?",Number(path.slice(10)))[0]
  const data=row&&JSON.parse(row.payload),photo=data?.['Photo URL']
- if(!photo?.startsWith('data:image/webp;base64,')||prod&&data.Sample)return fail('Photo unavailable',404)
+ if(!photo?.startsWith('data:image/webp;base64,')||data.Sample&&(!showSamples||prod&&!data['Profile consent']))return fail('Photo unavailable',404)
  return send(Buffer.from(photo.split(',')[1],'base64'),200,'image/webp')
  }
  if(path==='api/site')return send({items:content(false),preview:!prod})
- if(path==='api/manage'&&admin)return send({remaining:session.until-Date.now(),until:session.until,role,items:content(true),employees:all('SELECT employee,member,source,enabled,expires,created FROM employees ORDER BY created DESC'),inbox:all('SELECT * FROM inbox ORDER BY id DESC').map(x=>({...x,data:JSON.parse(x.payload),payload:undefined})),audit:all('SELECT * FROM audit ORDER BY rowid DESC LIMIT 100')})
+ if(path==='api/manage'&&admin)return send({preview:!prod,remaining:session.until-Date.now(),until:session.until,role,items:content(true),employees:all('SELECT employee,member,source,enabled,expires,created FROM employees ORDER BY created DESC'),inbox:all('SELECT * FROM inbox ORDER BY id DESC').map(x=>({...x,data:JSON.parse(x.payload),payload:undefined})),audit:all('SELECT * FROM audit ORDER BY rowid DESC LIMIT 100')})
  if(path==='api/member/me'&&account){
  if(account.expires)return account.expires>Date.now()?send({remaining:Math.min(account.expires,session.until)-Date.now(),until:session.until,employee:account.employee,reset:true}):fail('Request a new temporary password.',401)
  const row=all("SELECT payload,visible FROM content WHERE kind='Members' AND id=?",account.member)[0]
@@ -178,8 +186,7 @@ async function handle(req,res,origin,rawBody){
  }
  if(path==='api/submit'&&Object.hasOwn(forms,kind)){
  if(trap)return fail()
- const settings=JSON.parse(all("SELECT payload FROM content WHERE kind='Settings' AND visible=1 LIMIT 1")[0]?.payload||'{}')
- if(kind==='Applications'&&!settings?.['Applications open'])return fail('Applications are closed.',409)
+ if(kind==='Applications'&&!settings()['Applications open'])return fail('Applications are closed.',409)
  const d=clean(forms[kind],data),err=validate(forms[kind],d)
  if(err)return fail(err,400)
  run('INSERT INTO inbox(kind,payload,created,status,notes) VALUES(?,?,?,?,?)',kind,JSON.stringify(d),now(),'Received','')

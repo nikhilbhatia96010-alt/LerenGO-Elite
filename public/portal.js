@@ -1,6 +1,6 @@
-import {schemas,profileFields,reviews,syncDomains} from './schema.js?v=15'
+import {schemas,profileFields,reviews,syncDomains} from './schema.js?v=16'
 import {copy} from './copy.js'
-import {$,esc,api,fields,submit,bind,modal} from './ui.js?v=15'
+import {$,esc,api,fields,submit,bind,modal} from './ui.js?v=16'
 const admin=location.pathname==='/admin',main=$('main'),dialog=$('dialog')
 const endpoint=admin?'':'member/'
 document.body.classList.add('portal')
@@ -81,13 +81,14 @@ function adminView(model,kind,msg){
  const profiles=new Map(items.filter(m=>m.kind==='Members').map(m=>[m.id,m]))
  const profileOf=x=>profiles.get(x.member)
  const name=x=>accounts?profileOf(x)?.data.Name:pages?x.kind.slice(5):logs?x.action:title(x.data)
- const label=x=>accounts?(x.enabled?x.expires?(x.expires>Date.now()?'Awaiting activation':'Password expired'):'Active':'Disabled'):mail?x.status:logs?x.role:pages?x.id?'Edited':'Default':x.data.Sample?'Sample':x.visible?'Published':'Private'
+ const samplesShown=items.find(x=>x.kind==='Settings')?.data['Show sample cards']??model.preview
+ const label=x=>accounts?(x.enabled?x.expires?(x.expires>Date.now()?'Awaiting activation':'Password expired'):'Active':'Disabled'):mail?x.status:logs?x.role:pages?x.id?'Edited':'Default':x.data.Sample?(samplesShown&&x.visible?'Sample':'Sample · hidden'):x.visible?'Published':'Private'
  const info=x=>accounts?x.employee:pages?'Website copy':logs?date(x.time)+' · #'+x.record:mail?date(x.created)+' · '+x.data.Email:[x.data.Role,x.data.Domain,x.data.Status,x.data.Author].filter(Boolean).join(' · ')
  const nav=tabs.map(t=>`<button data-tab="${t}" class="${t===kind?'active':''}">${t}</button>`).join('')
  const buttons=`${canAdd?'<button class="btn" id="add">+ Add record</button>':''}${kind==='Applications'?'<button id="export" class="btn glass">Export JSON ↓</button>':''}`
  layout('Admin dashboard',`<div class="stats">${['Applications','Enquiries','Employees','Members'].map(t=>`<button data-tab="${t}"><span>${t}</span><b>${t==='Employees'?employees.length:[...items,...inbox].filter(x=>x.kind===t).length}</b></button>`).join('')}</div>
  <div class="management"><aside class="sections">${nav}</aside><section><div class="row"><h2>${kind}</h2>${buttons}</div>
- <p>${mail?'Review the submission and save your notes. Issue an Employee ID when ready to grant access.':accounts?'Issue access from Applications, Enquiries or a real member profile. Reset passwords and suspend access here.':pages?'Edit the text displayed across the website.':kind==='Members'?'Review private profiles before publishing. Replace samples before issuing a login.':''}</p>
+ <p>${mail?'Review the submission and save your notes. Issue an Employee ID when ready to grant access.':accounts?'Issue access from Applications, Enquiries or a real member profile. Reset passwords and suspend access here.':pages?'Edit the text displayed across the website.':kind==='Members'?'Review private profiles before publishing. Replace samples before issuing a login.':kind==='Settings'?'Applications open enables the Join form. Show sample cards displays visible examples on the public website. Sample events never accept registrations.':''}</p>
  <input id="find" type="search" placeholder="Search ${kind.toLowerCase()}…" aria-label="Search records">
  <div id="records"></div></section></div>`,msg)
  document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>load(b.dataset.tab))
@@ -131,7 +132,7 @@ function adminView(model,kind,msg){
  const schema=mail?{Status:reviews,Notes:'notes'}:{...schemas[row.kind],...(hasVisibility?{Visible:'check'}:{})}
  modal('<small>'+esc(row.kind)+'</small><h2>'+esc(pages?name(row):mail?title(data):id?'Edit record':'New record')+'</h2>'+
  (mail?Object.entries(data).map(([k,v])=>'<div class="line"><b>'+esc(k)+'</b>'+esc(v)+'</div>').join(''):'')+
- '<form>'+fields(schema,mail?{Status:row.status,Notes:row.notes}:{...data,Visible:row.visible})+submit('Save')+
+ '<form>'+fields(schema,mail?{Status:row.status,Notes:row.notes}:{'Show sample cards':samplesShown,...data,Visible:row.visible})+submit('Save')+
  (id?'<button type="button" id="remove">'+(pages?'Restore default text':'Delete permanently')+'</button>':'')+'</form>')
  const refresh=()=>{dialog.close();load(kind,'Changes saved.')}
  if($('#remove'))$('#remove').onclick=async()=>{

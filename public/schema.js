@@ -24,7 +24,7 @@ export const schemas={
  Achievements:{Title:1,Event:1,Date:'date',Category:1,Result:1,Evidence:'url',Verified:'check'},
  Participation:{Event:1,Squad:1,'Member IDs':0,Roles:0,Status:1,Result:0,Evidence:'url',Recap:'area'},
  Domains:{Name:1,Description:'area'},
- Settings:{Email:0,'Privacy contact':0,'Social URL':'url','Apply by':0,'Applications open':'check','Retention policy':0}
+ Settings:{Email:0,'Privacy contact':0,'Social URL':'url','Apply by':0,'Applications open':'check','Show sample cards':'check','Retention policy':0}
 }
 for(const [page,defaults] of Object.entries(copy)){
  schemas['Page '+page]=Object.fromEntries(Object.keys(defaults).map(k=>[k,['Headings','Sections','Home'].includes(page)?1:'area']))

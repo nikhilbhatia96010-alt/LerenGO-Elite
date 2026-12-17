@@ -1,4 +1,4 @@
-import {validate} from './schema.js?v=15'
+import {validate} from './schema.js?v=16'
 export const $=s=>document.querySelector(s),esc=v=>String(v??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'","&#39;")
 export const options=(a,v)=>a.map(x=>`<option ${x===v?'selected':''}>${esc(x)}</option>`).join('')
 export async function api(path,body){

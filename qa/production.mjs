@@ -62,6 +62,12 @@ try{
   if(kind==='Members'){
    await post('save',{id,kind,data:{...data,Sample:true},visible:true})
    assert.ok(!(await site()).items.some(i=>i.id===id))
+   await post('save',{kind:'Settings',visible:true,data:{'Show sample cards':true}})
+   assert.ok((await site()).items.some(i=>i.id===id&&i.data.Sample))
+   await post('save',{kind:'Settings',visible:true,data:{'Show sample cards':false}})
+   assert.ok(!(await site()).items.some(i=>i.id===id))
+   const settings=(await manage()).items.find(i=>i.kind==='Settings')
+   await post('delete',{kind:'Settings',id:settings.id})
   }
   const k=Object.keys(fields).find(k=>fields[k]===1||fields[k]==='area'||k==='Apply by')
   data[k]='Updated QA'
