@@ -1,5 +1,5 @@
 .portal{background:#040a17}
-.portal .gate{display:grid;place-items:center;min-height:100svh;padding:118px 5% 60px;background:linear-gradient(#01112a45,#040a17bf 82%,#040a17),url(summit.png) center/cover}
+.portal .gate{display:grid;place-items:center;min-height:100svh;padding:118px 5% 60px;background:linear-gradient(#01112a45,#040a17bf 82%,#040a17),url(summit.webp) center/cover}
 .gate form{display:flex;flex-direction:column;gap:18px;width:min(100%,438px);margin:0;padding:38px;box-shadow:0 30px 100px #02040fb0;background:linear-gradient(135deg,#102449eb,#040d21ed);backdrop-filter:blur(20px);text-align:center}
 .gate h1{font-size:40px;margin:0}.gate p,.workspace form p{font-size:14px;margin:0}
 .gate label{text-align:left}
@@ -11,7 +11,7 @@
 .portal dialog .btn{white-space:normal}
 .portal .management .row{flex-wrap:wrap}
 .gate a{font-size:14px}
-.gate .insignia{background:url(logo.png) 50% 59%/185% no-repeat;width:74px;height:98px;margin:auto;mix-blend-mode:screen;filter:contrast(1.5) brightness(1.08)}
+.gate .insignia{background:url(mark.webp) 50% 59%/185% no-repeat;width:74px;height:98px;margin:auto;mix-blend-mode:screen;filter:contrast(1.5) brightness(1.08)}
 .portal .workspace{padding-top:126px}.workspace h1{font-size:clamp(36px,4vw,62px);margin:24px 0 34px}
 .portal .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:34px}
 .stats button{padding:20px;text-align:left;border-radius:18px;background:linear-gradient(130deg,#132b50ae,#071327);border:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;font-size:14px}

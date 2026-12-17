@@ -11,10 +11,12 @@ a:hover,summary:hover,button:hover{color:var(--blue)}
 :focus-visible{outline:3px solid #63ceff;outline-offset:4px}
 .skip{position:absolute;top:-90px;z-index:10;background:#112347;padding:12px}.skip:focus{top:0}
 header,nav,.brand,.btn,.actions,.controls,.row,footer,.filters,.line,.tabs{display:flex;align-items:center}
+/* The header is absolute. Reserve room before scripts or data arrive. */
+main{min-height:100vh;min-height:100svh}
 header{position:absolute;top:0;width:100%;z-index:5;justify-content:space-between;padding:0 5%;height:88px;border-bottom:1px solid #aacaff1f;background:linear-gradient(#01061766,transparent)}
 .brand{font-size:21px;font-weight:800;letter-spacing:-.9px;gap:7px;white-space:nowrap}
 .brand b{font-size:13px;letter-spacing:2px;color:#b4d1ff;margin-top:5px}
-.brand i,.fallback{background:center 50%/196% auto no-repeat url(logo.png);mix-blend-mode:screen}
+.brand i,.fallback{background:center 50%/196% auto no-repeat url(mark.webp);mix-blend-mode:screen}
 .brand i{width:39px;height:52px;background-position:50% 59%;margin-right:2px;clip-path:ellipse(50% 50%)}
 nav{gap:clamp(16px,2.45vw,42px);font-size:14px;font-weight:600;color:#d3def3}
 nav [aria-current]{color:white;position:relative}
@@ -31,10 +33,13 @@ header .btn{font-size:14px;height:43px;padding:0 21px;gap:13px}
 #menu{display:none}
 .hero{position:relative;isolation:isolate;height:100svh;min-height:665px;overflow:hidden;display:flex;align-items:center;justify-content:center;flex-direction:column;padding:80px 0 74px;text-align:center;background:#020819}
 .mountains,.snow,.hero:before{position:absolute;inset:0;pointer-events:none;z-index:-2}
-.mountains{background:linear-gradient(180deg,#03081940 0%,transparent 39%,#03081a51 60%,#0309189c 85%,#040a17f5),url(summit.png) center/100% 100% no-repeat;transition:opacity 1s,scale 2s}
+.mountains{background:linear-gradient(180deg,#03081940 0%,transparent 39%,#03081a51 60%,#0309189c 85%,#040a17f5),url(summit.webp) center/100% 100% no-repeat;transition:opacity 1s,scale 2s}
 .hero:before{content:'';background:radial-gradient(ellipse at 50% 40%,#4c9fff42,transparent 40%);z-index:-1}
-.snow{background:radial-gradient(circle at 23% 30%,#cfefff 0,transparent 1.7px) 0 0/177px 221px,radial-gradient(circle at 42% 76%,#a3d6ff 0,transparent 1.3px) 0 0/123px 137px;animation:float 32s linear infinite;opacity:.72}
-@keyframes float{to{background-position:177px 221px,-123px 274px}}
+.snow{overflow:hidden;opacity:.72}
+.snow:before,.snow:after{content:"";position:absolute;inset:-221px 0 0 -177px;background:radial-gradient(circle at 23% 30%,#cfefff 0,transparent 1.7px) 0 0/177px 221px;animation:drift 32s linear infinite}
+.snow:after{inset:-274px -123px 0 0;background:radial-gradient(circle at 42% 76%,#a3d6ff 0,transparent 1.3px) 0 0/123px 137px;animation:driftBack 32s linear infinite}
+@keyframes drift{to{transform:translate(177px,221px)}}
+@keyframes driftBack{to{transform:translate(-123px,274px)}}
 .stage{height:clamp(290px,44svh,660px);aspect-ratio:1;position:relative;margin-top:-2svh;margin-bottom:-1.8svh;flex-shrink:0}
 .stage canvas{position:absolute;inset:0;filter:drop-shadow(0 8px 10px #000c) drop-shadow(0 0 20px #93caff55)}
 .fallback{position:absolute;inset:14% 22%;background-position:50% 59%;filter:brightness(1.25)}

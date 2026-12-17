@@ -3,8 +3,10 @@ const pi=Math.PI, tau=pi*2
 // A panoramic studio with soft boxes and coloured strips, reflected by the metal.
 export function studio(scene){
  const c=document.createElement('canvas')
- c.width=1024;c.height=512
- const g=c.getContext('2d'),sky=g.createLinearGradient(0,0,0,512)
+ c.width=512;c.height=256
+ const g=c.getContext('2d')
+ g.scale(.5,.5)
+ const sky=g.createLinearGradient(0,0,0,512)
  for(const [stop,color] of [[0,'#d4ebff'],[.23,'#5178be'],[.46,'#142052'],[.51,'#021337'],[.54,'#8cb6ff'],[.67,'#09234e'],[1,'#172342']])sky.addColorStop(stop,color)
  g.fillStyle=sky;g.fillRect(0,0,1024,512)
  for(let i=0;i<9;i++){

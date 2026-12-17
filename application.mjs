@@ -3,7 +3,7 @@ import {readFileSync,existsSync} from 'node:fs'
 import {schemas,forms,validate,reviews,profileFields,names,domains,syncDomains} from './public/schema.js'
 import {seed} from './seed.mjs'
 const token=()=>randomBytes(24).toString('hex')
-export function application(db,prod,owner,sessionSecret){
+export function application(db,prod,owner,sessionSecret,template){
 db.exec(`PRAGMA busy_timeout=3000;
 PRAGMA journal_mode=${sessionSecret?'DELETE':'WAL'};
 PRAGMA foreign_keys=ON;
@@ -56,7 +56,7 @@ function temporary(){
  return {password,salt,digest:scryptSync(password,salt,32),expires:Date.now()+86400000}
 }
 const routes=['','about','domains','opportunities','team','achievements','projects','join','organisers','news','contact','policies','admin','member']
-const mime={html:'text/html; charset=utf-8',js:'text/javascript; charset=utf-8',css:'text/css',woff2:'font/woff2',png:'image/png',txt:'text/plain'}
+const mime={html:'text/html; charset=utf-8',js:'text/javascript; charset=utf-8',css:'text/css',woff2:'font/woff2',png:'image/png',webp:'image/webp',txt:'text/plain'}
 const clean=(fields,body)=>Object.fromEntries(Object.entries(fields).map(([k,t])=>[k,['yes','check'].includes(t)?body[k]===true:typeof body[k]==='string'?body[k].trim():'']))
 const now=()=>new Date().toISOString()
 async function handle(req,res,origin,rawBody){
@@ -74,11 +74,21 @@ async function handle(req,res,origin,rawBody){
  if(path==='sitemap.xml')return send('<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+routes.slice(0,-2).map(r=>'<url><loc>'+origin+'/'+r+'</loc></url>').join('')+'</urlset>',200,'application/xml')
  if(path==='robots.txt')return send('User-agent: *\nDisallow: /admin\nDisallow: /api/\nSitemap: '+origin+'/sitemap.xml',200,'text/plain')
  if(routes.includes(path)){
- if(['admin','member'].includes(path))res.setHeader('X-Robots-Tag','noindex, nofollow')
+ const portal=path==='admin'||path==='member'
+ if(portal)res.setHeader('X-Robots-Tag','noindex, nofollow')
  const title=path?path[0].toUpperCase()+path.slice(1):'Represent. Compete. Excel.'
- let html=readFileSync('public/index.html','utf8').replaceAll('@title',title).replaceAll('@site',origin)
+ const source=template?.html??readFileSync('public/index.html','utf8')
+ const modules=portal?['portal']:['experience',...(!path?['intro']:[])]
+ const hints=modules.map(name=>'<link rel="modulepreload" href="@assets/'+name+'.js">')
+ if(!portal){
+  hints.push('<link rel="preload" href="/api/site" as="fetch" crossorigin>')
+  hints.push('<link rel="modulepreload" href="@assets/three.core.js" fetchpriority="low">')
+  // Public page shells contain no session data. Every API read stays uncached.
+  if(template)res.setHeader('Cache-Control','public, max-age=0, s-maxage=600')
+ }
+ let html=source.replace('@preload',hints.join('')).replaceAll('@assets',template?.prefix??'').replaceAll('@title',title).replaceAll('@site',origin)
  // Only an initial rendering hint. All permissions are still checked on every API call.
- if(['admin','member'].includes(path)&&!/(?:^|;\s*)elite_session=/.test(req.headers.cookie||'')){
+ if(portal&&!/(?:^|;\s*)elite_session=/.test(req.headers.cookie||'')){
   html=html.replace('<main ','<main data-anonymous ')
  }
  return send(html,200,mime.html)}

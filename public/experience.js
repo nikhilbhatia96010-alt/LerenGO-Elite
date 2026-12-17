@@ -1,4 +1,4 @@
-const page=document.querySelector('.page')
+let page
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches
 const clamp=(v,min=0,max=1)=>Math.max(min,Math.min(max,v))
 const number=i=>String(i).padStart(2,'0')
@@ -155,11 +155,12 @@ function home(){
  block.replaceWith(chapter);frame.append(block,art);chapter.append(frame)
  chapters[i]=chapter
  const count=block.querySelectorAll('.grid>*,.steps>*').length
- chapter.style.setProperty('--hold',reduce?'0px':(count>1?Math.min(7,count-1)*39+30:24)+'svh')
+ chapter.style.setProperty('--hold',reduce?'0px':(count>1?Math.min(7,count-1)*26+18:10)+'svh')
  })
  const nav=el('sceneNav')
  chapters.forEach((c,i)=>{const a=document.createElement('a');a.href='#'+parts[i];a.setAttribute('aria-label',c.querySelector('h2').textContent);a.innerHTML='<span>'+number(i+1)+'</span>';nav.append(a)})
  document.body.append(nav)
+ let currentChapter=-1
  const update=()=>{
  const h=innerHeight
  let current=-1
@@ -176,6 +177,8 @@ function home(){
  deckInfo.get(deck).scroll(Math.round(p*(n-1)))
  }
  })
+ if(current===currentChapter)return
+ currentChapter=current
  nav.classList.toggle('visible',current>=0)
  ;[...nav.children].forEach((a,i)=>a.classList.toggle('active',i===current))
  }
@@ -189,6 +192,7 @@ function inner(route){
  if(page.querySelector('.filters'))page.classList.add('catalogue')
 }
 export function mount(route){
+ page=document.querySelector('#explore')
  document.body.classList.add('immersive')
  if(!route)home();else inner(route)
  upgrade(page)
@@ -212,6 +216,18 @@ async function renderWorld(paused){
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(36,1,.01,80)
  studio(scene);camera.position.z=5.25
  const holders=[...page.querySelectorAll('.artifact')]
+ // Only measure models near the viewport. The hero runs its own renderer.
+ const nearby=new Set()
+ let onStage=false
+ const observer=new IntersectionObserver(entries=>{
+  for(const e of entries){
+   if(e.target===page)onStage=e.isIntersecting
+   else if(e.isIntersecting)nearby.add(e.target)
+   else nearby.delete(e.target)
+  }
+ },{rootMargin:'80px 0px'})
+ observer.observe(page)
+ holders.forEach(node=>observer.observe(node))
  const stars=new T.BufferGeometry(),cloud=[]
  for(let i=0;i<1850;i++)cloud.push(Math.random()*22-11,Math.random()*18-9,Math.random()*9-5)
  stars.setAttribute('position',new T.Float32BufferAttribute(cloud,3))
@@ -244,23 +260,38 @@ async function renderWorld(paused){
  lip.rotation.x=1.39;lip.position.y=-1.38;base.add(lip)
  }
  const w=()=>document.documentElement.clientWidth
- function resize(){renderer.setPixelRatio(Math.min(devicePixelRatio,innerWidth<800?1.3:1.15));renderer.setSize(w(),innerHeight)}
+ function resize(){
+  const width=w(),height=innerHeight
+  const ratio=Math.min(devicePixelRatio,innerWidth<800?1.3:1.1,Math.sqrt(1350000/(width*height)))
+  if(renderer.getPixelRatio()!==ratio)renderer.setPixelRatio(ratio)
+  renderer.setSize(width,height)
+ }
  resize();addEventListener('resize',resize)
+ // Compile the first sculpture while the hero is on screen, before the scroll handoff.
+ if(page.previousElementSibling&&holders.length&&scrollY===0){
+  const first=holders[0]
+  first.model=sculpture(first.dataset.kind)
+  scene.add(first.model)
+  const ready=renderer.compileAsync(scene,camera)
+  scene.remove(first.model)
+  await ready
+ }
  renderer.autoClear=false
  let last=0,time=0,mx=0,my=0,cleared=false,prevY=scrollY,velocity=0
  addEventListener('pointermove',e=>{mx=e.clientX/innerWidth-.5;my=e.clientY/innerHeight-.5})
  function frame(now){
  requestAnimationFrame(frame)
+ if(!onStage){
+  if(!cleared){renderer.clear();cleared=true}
+  return
+ }
  if(now-last<30)return
  const dt=Math.min(.07,(now-last)/1000);last=now
  if(!paused())time+=dt
  const width=w(),height=innerHeight
  velocity+=(Math.min(1,Math.abs(scrollY-prevY)/55)-velocity)*.18
  prevY=scrollY
- const visible=holders.map(node=>[node,node.getBoundingClientRect()]).filter(([,r])=>r.top<height&&r.bottom>0)
- if(!visible.length&&page.getBoundingClientRect().top>=height){
- if(!cleared)renderer.clear();cleared=true;return
- }
+ const visible=Array.from(nearby,node=>[node,node.getBoundingClientRect()]).filter(([,r])=>r.top<height&&r.bottom>0&&r.width>0)
  cleared=false;renderer.clear()
  renderer.setViewport(0,0,width,height)
  camera.aspect=width/height;camera.position.z=5.25;camera.updateProjectionMatrix()

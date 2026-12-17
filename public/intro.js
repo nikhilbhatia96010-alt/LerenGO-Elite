@@ -3,9 +3,11 @@ const root=document.querySelector('.hero'),stage=document.querySelector('.stage'
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
 const clamp=n=>Math.max(0,Math.min(1,n))
 const smooth=n=>{const p=clamp(n);return p*p*(3-2*p)}
-let progress=0
+let progress=0,previousY=-1
 function syncScroll(){
- const y=scrollY/root.offsetHeight
+ const y=clamp(scrollY/(root.offsetHeight*1.12))*1.12
+ if(y===previousY)return
+ previousY=y
  progress=reduced?0:clamp(y/1.12)
  root.style.setProperty('--travel',progress)
  root.style.setProperty('--lift',smooth((progress-.34)/.54))
@@ -15,7 +17,7 @@ function syncScroll(){
 addEventListener('scroll',syncScroll,{passive:true})
 addEventListener('resize',syncScroll)
 syncScroll()
-const image=new Image();image.src='/logo.png'
+const image=new Image();image.src=new URL('./logo.png',import.meta.url)
 const replay=document.querySelector('#replay'),sound=document.querySelector('#sound')
 import('./music.js').then(({attachMusic})=>attachMusic(sound))
 const finish=()=>{root.classList.remove('forming');skip.hidden=true}
@@ -24,7 +26,7 @@ const start=performance.now()
 let stopped=reduced||!!location.hash
 if(!stopped){root.classList.add('forming');skip.hidden=false}
 skip.onclick=()=>{stopped=true;finish()}
-const timeout=setTimeout(finish,4000)
+const timeout=setTimeout(()=>{stopped=true;finish()},2100)
 async function setup(){
  if(!window.WebGL2RenderingContext){finish();replay.hidden=true;return}
  const [T]=await Promise.all([import('./three.module.js'),image.decode()])
@@ -43,7 +45,7 @@ async function setup(){
  stars.setAttribute('position',new T.Float32BufferAttribute(coords,3))
  const lights=new T.Points(stars,new T.PointsMaterial({size:.01,color:0x9ddcff,transparent:true,opacity:.8}))
  scene.add(lights)
- function resize(){const size=Math.ceil(stage.clientWidth*1.8);renderer.setPixelRatio(Math.min(devicePixelRatio,1.8));renderer.setSize(size,size,false)}
+ function resize(){const size=Math.ceil(stage.clientWidth*1.8);renderer.setPixelRatio(Math.min(devicePixelRatio,1.5,1000/size));renderer.setSize(size,size,false)}
  resize();addEventListener('resize',resize)
  const texture=new T.CanvasTexture(src);texture.colorSpace=T.SRGBColorSpace
  const geo=new T.PlaneGeometry(1.55,2,160,207),v=geo.attributes.position
@@ -93,8 +95,11 @@ async function setup(){
  gl_FragColor=vec4(c*1.15+vec3(.55,.76,1.)*beam*.45,a*reveal);
  #include <colorspace_fragment>
  }`})
- const solid=new T.Mesh(geo,surface);group.add(solid)
- const reverse=new T.Mesh(geo,surface.clone());reverse.material.side=T.BackSide
+ // The curved face only varies along X. Keep the dense grid for the intro particles.
+ const face=new T.PlaneGeometry(1.55,2,80,1),vertices=face.attributes.position
+ for(let i=0;i<vertices.count;i++)vertices.setZ(i,curve(vertices.getX(i)))
+ const solid=new T.Mesh(face,surface);group.add(solid)
+ const reverse=new T.Mesh(face,surface.clone());reverse.material.side=T.BackSide
  reverse.material.uniforms=surface.uniforms;reverse.position.z=-thickness;group.add(reverse)
  const wire=new T.Mesh(geo,new T.ShaderMaterial({transparent:true,wireframe:true,uniforms:{tex:{value:texture},alpha:{value:0}},vertexShader:surface.vertexShader,fragmentShader:`uniform sampler2D tex;uniform float alpha;varying vec2 coord;void main(){gl_FragColor=vec4(.52,.8,1.,smoothstep(.022,.12,texture2D(tex,coord).r)*alpha);}`}))
  group.add(wire)
@@ -107,32 +112,36 @@ async function setup(){
  clearTimeout(timeout)
  function complete(){done=true;finish();dust.visible=wire.visible=false;surface.uniforms.reveal.value=1}
  skip.onclick=complete
- if(stopped||begin-start>2800)complete()
+ if(stopped||begin-start>1200)complete()
  replay.onclick=()=>{
  window.scrollTo({top:0,behavior:'instant'})
  done=false;begin=performance.now();root.classList.add('forming');skip.hidden=false;dust.visible=wire.visible=true}
  stage.classList.add('loaded')
- let last=0,spin=0,heading=0,xStart=null
+ let last=0,spin=0,heading=0,xStart=null,still=false
+ addEventListener('resize',()=>{still=false})
  stage.onpointerdown=e=>{xStart=e.clientX;stage.setPointerCapture(e.pointerId)}
  stage.onpointermove=e=>{if(xStart!==null){spin+=(e.clientX-xStart)*.019;xStart=e.clientX}}
  stage.onlostpointercapture=()=>{xStart=null;spin=Math.round(spin/(2*Math.PI))*2*Math.PI}
  function render(now){
  requestAnimationFrame(render)
- if(document.body.classList.contains("paused")||scrollY>root.parentElement.offsetHeight||now-last<(done?32:12))return
+ if(document.body.classList.contains("paused")||(done&&previousY>=1.12)||now-last<(done?32:22))return
+ if(reduced&&done&&still&&Math.abs(spin-heading)<.001)return
+ still=true
  last=now
  const t=(now-begin)/1000
- if(!done&&(t>=2.25||scrollY>50))complete()
+ const reveal=t*1.35
+ if(!done&&(reveal>=2.25||scrollY>50))complete()
  if(!done){
- let p=1-Math.pow(1-clamp(t/1.45),3)
+ let p=1-Math.pow(1-clamp(reveal/1.45),3)
  for(let i=0;i<pos.length;i++)points.array[i]=scatter[i]*(1-p)+pos[i]*p
- points.needsUpdate=true;dust.material.opacity=1-clamp((t-1.05)*1.55)
- wire.material.uniforms.alpha.value=clamp((t-.6)*3)*clamp((1.95-t)*2)
- surface.uniforms.reveal.value=clamp((t-1.12)*1.55)
+ points.needsUpdate=true;dust.material.opacity=1-clamp((reveal-1.05)*1.55)
+ wire.material.uniforms.alpha.value=clamp((reveal-.6)*3)*clamp((1.95-reveal)*2)
+ surface.uniforms.reveal.value=clamp((reveal-1.12)*1.55)
  }
  const turn=smooth(progress/.92)
  heading+=(spin-heading)*(xStart===null?.13:.4)
  lights.rotation.z=reduced?0:t*.038
- group.rotation.y=heading+(done?0:(1-smooth(t/2))*1.8)+(reduced?0:mx*.45+Math.sin(t)*.065)+turn*Math.PI*2
+ group.rotation.y=heading+(done?0:(1-smooth(reveal/2))*1.8)+(reduced?0:mx*.45+Math.sin(t)*.065)+turn*Math.PI*2
  rim.material.opacity=surface.uniforms.reveal.value
  group.rotation.x=reduced?0:my*.32
  group.position.y=reduced?0:Math.sin(t*1.6)*.025

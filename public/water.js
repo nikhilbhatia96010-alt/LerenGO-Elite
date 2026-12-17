@@ -7,7 +7,7 @@ export function water(pause){
  if(!ctx)return
  document.body.prepend(canvas)
  const motion=matchMedia('(prefers-reduced-motion: reduce)')
- let w,h,height,previous,speed,image,frame=0,last=0,end=0
+ let w,h,height,previous,speed,image,frame=0,last=0,end=0,paint=0
  let x=innerWidth*.5,y=innerHeight*.6,fromX=x,fromY=y,force=0,lastMove=0,sy=scrollY
  function reset(){
   cancelAnimationFrame(frame)
@@ -16,7 +16,7 @@ export function water(pause){
   canvas.width=canvas.height=1
  }
  function init(){
-  const cell=Math.max(2.5,Math.sqrt(innerWidth*innerHeight/190000))
+  const cell=Math.max(3,Math.sqrt(innerWidth*innerHeight/95000))
   w=canvas.width=Math.max(4,Math.ceil(innerWidth/cell))
   h=canvas.height=Math.max(4,Math.ceil(innerHeight/cell))
   height=new Float32Array(w*h)
@@ -57,10 +57,13 @@ export function water(pause){
  }
  function draw(time){
   if(time>=end||motion.matches||document.body.classList.contains('paused'))return reset()
+  // Keep ripple work independent of the display refresh rate.
+  if(time-paint<30){frame=requestAnimationFrame(draw);return}
+  paint=time
   if(!height)init()
   if(force)wake()
-  last=Math.max(last,time-50)
-  while(time-last>=10){step();last+=10}
+  last=Math.max(last,time-42)
+  while(time-last>=14){step();last+=14}
   const pixels=image.data,fade=Math.min(1,(end-time)/650)
   for(let i=w+1;i<height.length-w-1;i++){
    const a=height[i+1]-height[i-1],b=height[i+w]-height[i-w]

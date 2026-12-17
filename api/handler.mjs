@@ -15,7 +15,7 @@ const key='data/elite-v1.sqlite'
 const access='private'
 const configured=owner&&(env.BLOB_STORE_ID||env.BLOB_READ_WRITE_TOKEN)
 // Vercel serves the public assets from dist. HTML and discovery files need no database reads.
-const pages=application(new DatabaseSync(':memory:'),true,owner,'no-writes')
+const pages=application(new DatabaseSync(':memory:'),true,owner,'no-writes',JSON.parse(readFileSync('generated/template.json','utf8')))
 function error(res,status,message){
  res.writeHead(status,{'Content-Type':'application/json','Cache-Control':'no-store'})
  res.end(JSON.stringify({error:message}))

@@ -12,7 +12,7 @@ async function call(path,body,status=200){
  return d
 }
 const login=user=>call('login',{user,password:env[user.toUpperCase()+'_PASSWORD']})
-for(const path of ['','about','domains','team','join','contact','opportunities','organisers','policies','news','projects','achievements','admin','member','sitemap.xml','robots.txt','style.css','app.js','portal.js','portal.css','copy.js','intro.js','logo.png','summit.png']){
+for(const path of ['','about','domains','team','join','contact','opportunities','organisers','policies','news','projects','achievements','admin','member','sitemap.xml','robots.txt','style.css','app.js','portal.js','portal.css','copy.js','intro.js','logo.png','summit.png','mark.webp','summit.webp']){
  const res=await fetch(origin+'/'+path)
  assert.equal(res.status,200,path);await res.arrayBuffer()
 }

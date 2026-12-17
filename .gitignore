@@ -7,3 +7,4 @@ private/
 *.log
 test-data/
 dist/
+generated/

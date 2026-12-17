@@ -36,7 +36,29 @@ try{
  }
  await page.setViewportSize({width:390,height:844})
  console.log('Route scan',failures)
- await goto('domains')
+ // Hold the main module so we can inspect the very first paint on both menus.
+ for(const width of [390,1366]){
+  await page.setViewportSize({width,height:820})
+  await goto('about')
+  if(width===390)await click('#menu')
+  const gate=Promise.withResolvers()
+  const pattern='**/app.js*'
+  const hold=async route=>{await gate.promise;await route.continue()}
+  await page.route(pattern,hold)
+  try{
+   const nav=page.waitForURL('**/domains',{waitUntil:'commit'})
+   await Promise.all([nav,el('nav a[href="/domains"]').click({noWaitAfter:true})])
+   await wait('header')
+   await wait('footer')
+   await page.waitForFunction(node=>node.ownerDocument.defaultView.getComputedStyle(node).position==='absolute',await el('header').elementHandle())
+   assert.equal(await el('main').innerHTML(),'')
+   assert.ok(await el('footer').evaluate(node=>node.getBoundingClientRect().top>=node.ownerDocument.defaultView.innerHeight-1),'Footer flashed at the top during navigation')
+  }finally{gate.resolve();await page.unrouteAll({behavior:'wait'})}
+  await wait('.artifact')
+  assert.equal(await el('nav a[aria-current]').getAttribute('href'),'/domains')
+ }
+ console.log('PASS first paint with delayed JavaScript on mobile and desktop')
+ await page.setViewportSize({width:390,height:844})
  await click('#menu');await wait('nav.open');await page.keyboard.press('Escape')
  assert.equal(await el('#menu').getAttribute('aria-expanded'),'false')
  await el('.viewport').press('ArrowRight');assert.match(await el('.index').innerText(),/02/)

@@ -1,14 +1,14 @@
 /* The canvas shares coordinates with the model windows inside each chapter. */
 .immersive{--ice:#80caff;background:#020816!important;overflow-x:clip}
-.immersive:before{content:"";position:fixed;inset:0;pointer-events:none;background:linear-gradient(#02102acc,#021127b8 46%,#020818de),url(summit.png) center bottom/cover;opacity:.8}
+.immersive:before{content:"";position:fixed;inset:0;pointer-events:none;background:linear-gradient(#02102acc,#021127b8 46%,#020818de),url(summit.webp) center bottom/cover;opacity:.8}
 .universe{position:fixed;inset:0;pointer-events:none;z-index:0;max-width:100%}
 main,footer{position:relative}
 .water{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
 .paused .water{display:none}
-.launch{overflow-x:clip;height:155svh;min-height:770px}
+.launch{overflow-x:clip;height:135svh;min-height:770px}
 .immersive:has(.launch):before{
  background:linear-gradient(rgb(2 12 33 / calc(.2 + var(--blend,0)*.62)),rgb(2 14 38 / calc(.05 + var(--blend,0)*.72)) 42%,rgb(3 10 28 / calc(.34 + var(--blend,0)*.49)) 65%,#030a19ef),
- url(summit.png) center bottom/100% 100% no-repeat;
+ url(summit.webp) center bottom/100% 100% no-repeat;
  opacity:1;
 }
 @media(max-width:760px){.immersive:has(.launch):before{background-size:100% 100%,140% 100%}}
@@ -74,8 +74,9 @@ body:has(.sceneNav.visible) .motion,.motion:focus-visible{opacity:1;pointer-even
 .immersive .filters label{align-items:center}
 .gallery{scroll-margin-top:40px;position:relative;max-width:100%;margin-top:5px;--card:clamp(296px,29vw,392px)}
 .viewport{position:relative;display:grid;place-items:center;perspective:1080px;touch-action:pan-y;user-select:none;cursor:grab;overflow:clip;padding:25px 0 30px;mask-image:linear-gradient(90deg,transparent,#000 7%,#000 93%,transparent)}
+.viewport:active .track{transition:none}
 .track{display:grid;position:relative;transform-style:preserve-3d;width:min(var(--card),76%);transition:transform .2s}
-.slot{display:grid;position:relative;grid-area:1/1;transition:transform .8s cubic-bezier(.19,.75,.22,1),opacity .55s;min-width:0;transform-style:preserve-3d}
+.slot{display:grid;position:relative;grid-area:1/1;transition:transform .52s cubic-bezier(.19,.75,.22,1),opacity .36s;min-width:0;transform-style:preserve-3d}
 .shell{position:relative;display:grid;transform-style:preserve-3d;min-width:0;transition:transform .28s ease-out}
 .gallery:not(.expanded) .slot:not(.current) .card{filter:saturate(.75);color:#adccf5}
 .gallery:not(.expanded) .slot:not(.current) .card p{opacity:.38}
@@ -92,7 +93,7 @@ body:has(.sceneNav.visible) .motion,.motion:focus-visible{opacity:1;pointer-even
 .shell .person p{margin-top:6px;font-size:14px}
 .shell .person b{color:#9cccff}
 .reverse{position:absolute;inset:0;transform:rotateY(180deg) translateZ(2px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px}
-.reverse i,.no3d .halo{background:url(logo.png) 50% 58%/192% no-repeat;width:100px;aspect-ratio:3/4;mix-blend-mode:screen}
+.reverse i,.no3d .halo{background:url(mark.webp) 50% 58%/192% no-repeat;width:100px;aspect-ratio:3/4;mix-blend-mode:screen}
 .deckTools{display:flex;align-items:center;justify-content:center;gap:11px;position:relative;z-index:2}
 .deckTools .index{color:#c9e2ff;font:13px Mono}
 .deckTools .previous,.deckTools .next{width:42px;font:22px Manrope;padding:0}
