@@ -1,0 +1,13 @@
+private/
+test-data/
+qa/
+*.zip
+*.log
+*.sqlite*
+.env*
+node_modules/
+.git/
+dist/
+*.md
+*.cmd
+test.mjs

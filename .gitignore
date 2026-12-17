@@ -6,4 +6,4 @@ private/
 *.zip
 *.log
 test-data/
-
+dist/
